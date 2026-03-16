@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-
 contract ZNT {
     // ---------------- ERC20 BASICS ----------------
     string public constant name = "ZNT";
@@ -26,9 +25,7 @@ contract ZNT {
     }
 
     // ---------------- EIP-2612 PERMIT ----------------
-    // Allows approvals via signature (useful for exchanges/wallet UX)
     bytes32 public immutable DOMAIN_SEPARATOR;
-    // keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)");
     bytes32 public constant PERMIT_TYPEHASH =
         0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9;
 
@@ -38,8 +35,9 @@ contract ZNT {
         owner = msg.sender;
         emit OwnershipTransferred(address(0), msg.sender);
 
-        // Mint fixed 10,000,000 ZNT to deployer
-        uint256 supply = 10_000_000 * 10 ** uint256(decimals);
+        // 🔥 FIXED SUPPLY = 1 BILLION ZNT
+        uint256 supply = 1_000_000_000 * 10 ** uint256(decimals);
+
         totalSupply = supply;
         _balanceOf[msg.sender] = supply;
         emit Transfer(address(0), msg.sender, supply);
@@ -86,17 +84,16 @@ contract ZNT {
         uint256 allowed = _allowance[from][msg.sender];
         require(allowed >= value, "Allowance too low");
 
-        // Decrease allowance (standard behavior)
         unchecked {
             _allowance[from][msg.sender] = allowed - value;
         }
+
         emit Approval(from, msg.sender, _allowance[from][msg.sender]);
 
         _transfer(from, to, value);
         return true;
     }
 
-    // Optional helper (some dApps like it)
     function increaseAllowance(address spender, uint256 addedValue) external returns (bool) {
         _approve(msg.sender, spender, _allowance[msg.sender][spender] + addedValue);
         return true;
@@ -118,15 +115,17 @@ contract ZNT {
     function burnFrom(address from, uint256 value) external returns (bool) {
         uint256 allowed = _allowance[from][msg.sender];
         require(allowed >= value, "Allowance too low");
+
         unchecked {
             _allowance[from][msg.sender] = allowed - value;
         }
+
         emit Approval(from, msg.sender, _allowance[from][msg.sender]);
         _burn(from, value);
         return true;
     }
 
-    // ---------------- PERMIT (EIP-2612) ----------------
+    // ---------------- PERMIT ----------------
     function permit(
         address holder,
         address spender,
@@ -161,8 +160,7 @@ contract ZNT {
         _approve(holder, spender, value);
     }
 
-    // ---------------- OWNER UTILITIES ----------------
-    // If you want fully decentralized, call this after deployment
+    // ---------------- OWNER ----------------
     function renounceOwnership() external onlyOwner {
         emit OwnershipTransferred(owner, address(0));
         owner = address(0);
@@ -173,16 +171,19 @@ contract ZNT {
         require(to != address(0), "Transfer to zero");
         uint256 bal = _balanceOf[from];
         require(bal >= value, "Balance too low");
+
         unchecked {
             _balanceOf[from] = bal - value;
             _balanceOf[to] += value;
         }
+
         emit Transfer(from, to, value);
     }
 
     function _approve(address holder, address spender, uint256 value) internal {
         require(spender != address(0), "Approve to zero");
         require(holder != address(0), "Approve from zero");
+
         _allowance[holder][spender] = value;
         emit Approval(holder, spender, value);
     }
@@ -190,10 +191,12 @@ contract ZNT {
     function _burn(address from, uint256 value) internal {
         uint256 bal = _balanceOf[from];
         require(bal >= value, "Balance too low");
+
         unchecked {
             _balanceOf[from] = bal - value;
             totalSupply -= value;
         }
+
         emit Transfer(from, address(0), value);
     }
 }
